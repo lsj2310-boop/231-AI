@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+<title>삼일이</title>
+<style>
+@font-face { font-family: 'Pretendard Variable'; src: url('fonts/PretendardVariable.woff2') format('woff2-variations'); font-weight: 45 920; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+body { font-family: 'Pretendard Variable', 'Malgun Gothic', sans-serif; font-size: 13px; color: #2F2B27; user-select: none; }
+button { font: inherit; border: 0; background: none; cursor: pointer; color: inherit; }
+.stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; padding: 10px 20px 6px 10px; }
+.bubbles { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; margin-bottom: 4px; max-width: 290px; }
+.b {
+  background: #1B2232; color: #E8ECF3; border: 1px solid #2C3549; border-radius: 14px 14px 3px 14px; padding: 9px 12px; line-height: 1.45;
+  box-shadow: 0 10px 24px rgba(20, 30, 50, .3); cursor: pointer; animation: in .3s cubic-bezier(.2,1.4,.4,1); transition: opacity .4s, transform .4s;
+  position: relative; max-width: 290px;
+}
+.b.done, .b.alldone { border-color: #FFB547; }
+.b.error { border-color: #D64545; }
+.b.out { opacity: 0; transform: translateY(6px) scale(.97); }
+.b small { display: block; color: #8F9AB0; font-size: 10.5px; margin-top: 3px; }
+@keyframes in { from { opacity: 0; transform: translateY(10px) scale(.9); } }
+.pup-wrap { position: relative; width: 128px; height: 141px; cursor: grab; }
+.pup-wrap:active { cursor: grabbing; }
+.pup-wrap svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 8px rgba(60, 40, 10, .25)); }
+.pup-wrap .tail { animation: wag 1.6s ease-in-out infinite; }
+.pup-wrap .head { animation: tilt 5s ease-in-out infinite; }
+.pup-wrap .eyes { animation: blink 4.2s infinite; }
+@keyframes wag { 0%,100% { transform: rotate(0) } 50% { transform: rotate(-14deg) } }
+@keyframes tilt { 0%,70%,100% { transform: rotate(0) } 80% { transform: rotate(-5deg) } 90% { transform: rotate(3deg) } }
+@keyframes blink { 0%,94%,100% { transform: scaleY(1) } 96% { transform: scaleY(.1) } }
+.pup-wrap.jump { animation: jump .8s ease; }
+.pup-wrap.jump .tail { animation-duration: .35s; }
+@keyframes jump { 0%,100% { transform: translateY(0) } 25% { transform: translateY(-22px) } 50% { transform: translateY(0) } 70% { transform: translateY(-8px) } }
+.dots { position: absolute; top: 2px; left: -6px; background: #1B2232; border-radius: 12px; padding: 5px 8px; display: none; gap: 4px; box-shadow: 0 3px 10px rgba(0,0,0,.15); }
+.dots.on { display: flex; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: #FFB547; animation: d 1s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s } .dots i:nth-child(3) { animation-delay: .3s }
+@keyframes d { 0%,100% { opacity: .3 } 50% { opacity: 1 } }
+.panel {
+  width: 296px; background: #1B2232; color: #E8ECF3; border: 1px solid #2C3549; border-radius: 16px; padding: 12px; margin-bottom: 6px;
+  box-shadow: 0 14px 36px rgba(20, 30, 50, .35); animation: in .25s ease; display: none;
+}
+.panel.on { display: block; }
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; background: #252E41; padding: 3px; border-radius: 10px; }
+.tab { flex: 1; height: 28px; border-radius: 8px; font-size: 12.5px; font-weight: 650; color: #8F9AB0; }
+.tab.on { background: #1B2232; color: #fff; }
+.b.chat { max-height: 220px; overflow: auto; white-space: pre-wrap; }
+.panel h5 { margin: 0 0 7px 2px; font-size: 12.5px; }
+.panel h5 span { color: #8F9AB0; font-weight: 500; }
+.panel textarea { width: 100%; height: 74px; resize: none; border: 1px solid #343E54; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 13.5px; outline: 0; background: #252E41; color: #fff; caret-color: #FFB547; user-select: text; }
+.panel textarea:focus { border-color: #FFB547; }
+.panel textarea::placeholder { color: #6F7A90; }
+.row { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+.row .sp { flex: 1; }
+.btn { height: 32px; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 12.5px; }
+.btn.ghost { color: #C9D1DE; background: #252E41; }
+.btn.go { background: #FFB547; color: #1B2232; }
+.btn.go:disabled { opacity: .5; }
+.who { display: flex; gap: 3px; }
+.who span { width: 22px; height: 22px; display: inline-flex; }
+.who span svg { width: 100%; height: 100%; }
+.who span.off { filter: grayscale(1); opacity: .35; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="bubbles" id="bubbles"></div>
+  <div class="panel hit" id="panel">
+    <div class="tabs"><button class="tab on" data-tab="chat">삼일이와 대화</button><button class="tab" data-tab="ask">세 AI에게 질문</button></div>
+    <textarea id="q" placeholder="삼일이에게 말 걸기… (Enter 보내기)"></textarea>
+    <div class="row">
+      <div class="who" id="who"></div>
+      <span class="sp"></span>
+      <button class="btn ghost" id="open">창 열기</button>
+      <button class="btn go" id="go">보내기</button>
+    </div>
+  </div>
+  <div class="pup-wrap hit" id="pup" title="눌러서 질문하기 · 끌어서 옮기기 · 오른쪽 클릭 메뉴">
+    <span class="dots" id="dots"><i></i><i></i><i></i></span>
+  </div>
+</div>
+<script src="animals.js"></script>
+<script src="buddy.js"></script>
+</body>
+</html>

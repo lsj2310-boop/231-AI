@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: file:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self'">
+<title>231 AI</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="titlebar">
+  <div class="brand">
+    <span class="logo" id="logo"></span>
+    <b>231 AI</b>
+    <span class="sub">세 AI 친구에게 한 번에</span>
+  </div>
+  <nav class="seg" id="layoutSeg" aria-label="화면 배치"></nav>
+  <div class="tb-actions">
+    <button class="tb-btn browser-btn" id="btnBrowser" title="실행 브라우저 선택"><i data-icon="globe"></i><span id="browserLabel">브라우저</span><i data-icon="down"></i></button>
+    <button class="tb-btn phr-open" id="btnPhrasesTop" title="자주 쓰는 문장"><i data-icon="star"></i>자주 쓰는 문장</button>
+    <button class="tb-btn" id="btnNewAll" title="세 창 모두 새 채팅 (Ctrl+Shift+N)"><i data-icon="plus"></i>모두 새 채팅</button>
+    <button class="tb-btn icon" id="btnSettings" title="설정"><i data-icon="gear"></i></button>
+  </div>
+</header>
+
+<div class="ext-bar" id="extBar" hidden>
+  <div class="spacer"></div>
+  <button class="tb-btn icon" id="btnNewAll2" title="세 창 모두 새 채팅 (Ctrl+Shift+N)"><i data-icon="newchat"></i></button>
+  <button class="tb-btn icon" id="btnTile" title="브라우저 창 3개를 다시 나란히 정렬"><i data-icon="tile"></i></button>
+</div>
+<main id="panes"></main>
+
+<section class="dock" id="dock">
+  <div class="friend" id="friend" title="삼일이와의 대화 보기">
+    <div class="friend-avatar" id="friendAvatar"><span class="badge" id="unread" hidden>0</span><span class="typing" id="typing"><i></i><i></i><i></i></span></div>
+    <div class="bubble" id="bubble">
+      <div class="bubble-text" id="bubbleText"></div>
+      <div class="bubble-meta"><b>삼일이</b> · <span id="bubbleTime"></span><span class="more">대화 보기 ›</span></div>
+    </div>
+  </div>
+
+  <div class="composer" id="composer">
+    <div class="phr-chips" id="phrChips"></div>
+    <div class="attach-row" id="attachRow" hidden></div>
+    <textarea id="prompt" rows="1" spellcheck="false" placeholder="세 AI에게 한 번에 물어볼 질문을 입력하세요  ·  파일·이미지는 끌어다 놓거나 Ctrl+V"></textarea>
+    <div class="composer-foot">
+      <div class="targets" id="targets"></div>
+      <label class="switch" title="보낼 때 각 AI에서 새 대화를 열어요">
+        <input type="checkbox" id="newChat"><span class="track"><span class="knob"></span></span><span class="lbl">새 채팅으로</span>
+      </label>
+      <div class="spacer"></div>
+      <span class="hint" id="hint"></span>
+      <button class="icon-btn phr-open" id="btnPhrases" title="자주 쓰는 문장"><i data-icon="star"></i></button>
+      <button class="icon-btn" id="btnAttach" title="파일 첨부 (세 AI 모두)"><i data-icon="clip"></i></button>
+      <button class="send" id="btnSend"><span id="sendLabel">3곳에 보내기</span><i data-icon="send"></i></button>
+    </div>
+    <div class="drop-hint"><i data-icon="clip"></i> 여기에 놓으면 세 AI 모두에 똑같이 첨부돼요</div>
+  </div>
+</section>
+
+<aside class="chatlog" id="chatlog" hidden>
+  <div class="chatlog-head">
+    <span class="mini-av" id="chatlogAv"></span>
+    <div><b>삼일이</b><small>231 AI 알림 친구</small></div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="chatlogClose" title="닫기"><i data-icon="x"></i></button>
+  </div>
+  <div class="chatlog-list" id="chatlogList"></div>
+  <div class="chat-typing" id="chatTyping" hidden><span class="mini-av sm" id="typingAv"></span><span class="tdots"><i></i><i></i><i></i></span> 삼일이가 생각 중…</div>
+  <div class="chat-input">
+    <textarea id="buddyInput" rows="1" placeholder="삼일이에게 말 걸기 (일상 대화)"></textarea>
+    <button class="chat-send" id="buddySend" title="보내기"><i data-icon="send"></i></button>
+  </div>
+  <button class="chat-engine" id="chatEngine"></button>
+</aside>
+
+<aside class="phrases" id="phrases" hidden>
+  <div class="phr-head">
+    <i data-icon="star"></i><b>자주 쓰는 문장</b><span class="phr-count" id="phrCount"></span>
+    <div class="spacer"></div>
+    <button class="phr-edit-btn" id="phrEditBtn">편집</button>
+  </div>
+  <div class="phr-list" id="phrList"></div>
+  <div class="phr-editor" id="phrEditor" hidden>
+    <div class="phr-rows" id="phrRows"></div>
+    <div class="phr-foot">
+      <button class="phr-add" id="phrAdd"><i data-icon="plus"></i>새 문장 추가</button>
+      <div class="spacer"></div>
+      <button class="btn-ghost" id="phrCancel">취소</button>
+      <button class="btn-main" id="phrSave">저장</button>
+    </div>
+  </div>
+</aside>
+
+<div class="modal-back" id="settingsModal" hidden>
+  <div class="modal">
+    <div class="modal-head">
+      <span class="mini-av" id="settingsAv"></span>
+      <div><b>설정</b><small>231 AI</small></div>
+      <div class="spacer"></div>
+      <button class="icon-btn" id="settingsClose"><i data-icon="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="set-group">
+        <h4>바탕화면 친구 (삼일이)</h4>
+        <div class="radios" id="buddyMode">
+          <label><input type="radio" name="bm" value="minimized"><span>창을 최소화할 때만</span></label>
+          <label><input type="radio" name="bm" value="always"><span>항상 보이기</span></label>
+          <label><input type="radio" name="bm" value="off"><span>끄기</span></label>
+        </div>
+        <p class="note">바탕화면 친구는 끌어서 옮길 수 있고, 누르면 바로 세 AI에게 질문할 수 있어요.</p>
+      </div>
+      <div class="set-group">
+        <h4>실행 브라우저</h4>
+        <div class="radios" id="browserRadios"></div>
+        <p class="note">고른 브라우저로 Claude·ChatGPT·Gemini 창을 앱 모양으로 열고, 231 AI가 옆에서 함께 질문해요. 로그인은 그 브라우저 창에서 평소처럼 하면 돼요.</p>
+        <label class="chk"><input type="checkbox" id="setAutoTile"><span>231 AI 창을 옮기거나 크기를 바꾸면 세 창을 자동으로 다시 정렬</span></label>
+      </div>
+      <div class="set-group">
+        <h4>삼일이 대화</h4>
+        <div class="radios" id="chatEngineRadios">
+          <label><input type="radio" name="ce" value="auto"><span>자동 (API 키가 있으면 Gemini API, 없으면 로그인된 창)</span></label>
+          <label><input type="radio" name="ce" value="api"><span>Gemini API 키 사용</span></label>
+          <label class="ext-only"><input type="radio" name="ce" value="win:gemini"><span>로그인된 Gemini 사용</span></label>
+          <label class="ext-only"><input type="radio" name="ce" value="win:chatgpt"><span>로그인된 ChatGPT 사용</span></label>
+          <label class="ext-only"><input type="radio" name="ce" value="win:claude"><span>로그인된 Claude 사용</span></label>
+        </div>
+        <div class="key-row">
+          <input type="password" id="geminiKey" placeholder="Gemini API 키 붙여넣기" spellcheck="false">
+          <button class="btn-main" id="saveKey">저장</button>
+        </div>
+        <p class="note"><a href="#" id="getKey">Gemini API 키 무료로 받기 (Google AI Studio)</a> · 키는 이 PC에 암호화해서 저장해요. 로그인된 창을 쓰면 최소화된 별도 창에서 대화하고, 그 AI의 대화 기록에 남아요.</p>
+      </div>
+      <div class="set-group">
+        <h4>링크 열기</h4>
+        <label class="chk"><input type="checkbox" id="setBrave"><span>답변 속 링크는 선택한 실행 브라우저로 열기 (내장 화면일 때는 Brave → Edge 순서)</span></label>
+        <label class="chk"><input type="checkbox" id="setAppWin"><span>링크도 앱 모양 창으로 열기 (주소창·탭 없이)</span></label>
+        <p class="note" id="braveInfo"></p>
+      </div>
+      <div class="set-group">
+        <h4>알림</h4>
+        <label class="chk"><input type="checkbox" id="setNotify"><span>창이 안 보일 때 윈도우 알림 받기</span></label>
+        <label class="chk"><input type="checkbox" id="setSound"><span>답변 완료 소리</span></label>
+      </div>
+      <div class="set-group">
+        <h4>보내기</h4>
+        <div class="radios" id="sendKey">
+          <label><input type="radio" name="sk" value="enter"><span>Enter로 보내기 (Shift+Enter 줄바꿈)</span></label>
+          <label><input type="radio" name="sk" value="ctrl"><span>Ctrl+Enter로 보내기</span></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="setTray"><span>창 닫기(X)를 누르면 종료하지 않고 트레이로 숨기기</span></label>
+      </div>
+      <div class="set-group">
+        <h4>계정</h4>
+        <p class="note">로그인 정보는 이 PC의 231 AI 안에 서비스별로 따로 저장돼요.</p>
+        <div class="acct" id="acctRows"></div>
+      </div>
+      <div class="set-group">
+        <h4>단축키</h4>
+        <div class="keys">
+          <span><kbd>Alt</kbd>+<kbd>Q</kbd></span><span>질문창으로 이동</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd></span><span>Claude · ChatGPT · Gemini 크게 보기</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>0</kbd></span><span>3분할로 돌아가기</span>
+          <span><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd></span><span>세 창 모두 새 채팅</span>
+          <span><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></span><span>선택한 창 확대·축소·원래대로</span>
+          <span><kbd>F5</kbd></span><span>선택한 창 새로고침</span>
+        </div>
+      </div>
+      <div class="about">
+        <span class="mini-av" id="aboutAv"></span>
+        <div><b>231 AI</b> <span id="ver"></span><br><small>제작자 Lee Sang Il</small></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="drag-shield" id="dragShield"></div>
+<script src="animals.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
