@@ -2,14 +2,14 @@ Unicode true
 !include "MUI2.nsh"
 !define APPNAME "231 AI"
 !define EXENAME "231 AI.exe"
-!define VERSION "1.0.0"
+!define VERSION "1.0.1"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\231AI"
 Name "${APPNAME}"
 OutFile "..\dist\231AI_Setup_${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\231 AI"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey /LANG=1042 "ProductName" "231 AI"
 VIAddVersionKey /LANG=1042 "CompanyName" "Lee Sang Il"
 VIAddVersionKey /LANG=1042 "FileDescription" "231 AI 설치 프로그램"

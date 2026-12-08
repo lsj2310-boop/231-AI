@@ -542,7 +542,7 @@ function handleShortcut(e, input, wc) {
 // ---------------- 메인 창 ----------------
 function createMain() {
   if (MODE === 'external') return createSidebar();
-  const b = settings.bounds;
+  const b = validBounds(settings.bounds);
   mainWin = new BrowserWindow({
     width: b ? b.width : 1600, height: b ? b.height : 960,
     x: b ? b.x : undefined, y: b ? b.y : undefined,
@@ -575,7 +575,7 @@ function createMain() {
   const remember = () => {
     if (!mainWin || mainWin.isDestroyed()) return;
     settings.maximized = mainWin.isMaximized();
-    if (!mainWin.isMaximized() && !mainWin.isMinimized()) settings.bounds = mainWin.getBounds();
+    if (!mainWin.isMaximized() && !mainWin.isMinimized() && validBounds(mainWin.getBounds())) settings.bounds = mainWin.getBounds();
     saveSettings();
   };
   ['resize', 'move', 'maximize', 'unmaximize'].forEach(ev => mainWin.on(ev, remember));
@@ -592,31 +592,38 @@ function createMain() {
 function createSidebar() {
   const wa = screen.getPrimaryDisplay().workArea;
   const W = Math.min(Math.max(360, settings.sideWidth || 420), 640);
-  const sb = settings.sideBounds;
+  const sb = validBounds(settings.sideBounds) || defaultSideBounds();
   mainWin = new BrowserWindow({
-    x: sb ? sb.x : wa.x + wa.width - W, y: sb ? sb.y : wa.y, width: sb ? sb.width : W, height: sb ? sb.height : wa.height,
+    x: sb.x, y: sb.y, width: sb.width, height: sb.height,
     minWidth: 360, minHeight: 560, maximizable: false, fullscreenable: false,
     title: APP_NAME, icon: ICON, show: false, backgroundColor: '#EDF0F4',
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#EDF0F4', symbolColor: '#1B2232', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, spellcheck: false }
   });
   mainWin.loadFile(path.join(__dirname, 'ui', 'index.html'));
-  mainWin.once('ready-to-show', () => { mainWin.show(); startExternal(); });
+  mainWin.once('ready-to-show', () => {
+    mainWin.show(); ensureOnScreen(); mainWin.focus();
+    settings.sideBounds = mainWin.getBounds(); saveSettings();   // 바로잡은 위치를 저장
+    startExternal();
+  });
   mainWin.webContents.on('before-input-event', (e, input) => handleShortcut(e, input, null));
   mainWin.webContents.setWindowOpenHandler(({ url }) => { openUrl(url); return { action: 'deny' }; });
   const remember = () => {
-    if (!mainWin || mainWin.isDestroyed() || mainWin.isMinimized()) return;
-    settings.sideBounds = mainWin.getBounds(); saveSettings(); retileSoon(400);
+    if (!mainWin || mainWin.isDestroyed() || mainWin.isMinimized() || !mainWin.isVisible() || allHidden) return;
+    const b = mainWin.getBounds();
+    if (!validBounds(b)) return;          // 최소화 중 좌표(-32000) 등은 저장하지 않음
+    settings.sideBounds = b; saveSettings(); retileSoon(400);
   };
   ['resize', 'move'].forEach(ev => mainWin.on(ev, remember));
   // 작업표시줄 아이콘: 누르면 231 AI와 브라우저 창 3개를 모두 숨기고(아이콘 회색), 다시 누르면 모두 보이기.
   // 숨겨 있는 동안에도 답변 생성·감시·알림은 계속된다.
   mainWin.on('minimize', () => hideAll(true));
-  mainWin.on('restore', () => { lastRestore = Date.now(); hideAll(false); });
+  mainWin.on('restore', () => { lastRestore = Date.now(); ensureOnScreen(); hideAll(false); });
   // 231 AI가 뒤에 있을 때 작업표시줄 아이콘을 누르면 Windows는 숨기지 않고 앞으로 가져오기만 한다.
   // 그때 마우스가 작업표시줄 위에 있으면 '아이콘 클릭'으로 보고 전체 숨기기로 처리.
   mainWin.on('focus', () => {
-    if (allHidden || Date.now() - lastRestore < 1500 || Date.now() - lastShowMain < 1500) return;
+    // 실행 직후(시작 메뉴·작업표시줄에서 실행)에는 판단하지 않음
+    if (allHidden || Date.now() - appStart < 8000 || Date.now() - lastRestore < 1500 || Date.now() - lastShowMain < 1500) return;
     if (clickedOnTaskbar()) setTimeout(() => { if (mainWin && !mainWin.isDestroyed()) mainWin.minimize(); }, 30);
   });
   ['minimize', 'restore', 'hide', 'show', 'focus', 'blur'].forEach(ev => mainWin.on(ev, updateBuddy));
@@ -630,6 +637,41 @@ function createSidebar() {
 }
 
 let allHidden = false, lastRestore = 0, lastShowMain = 0, hiddenHandles = [];
+const appStart = Date.now();
+
+// 저장된 창 위치가 화면 안에 충분히 보일 때만 쓰기 (최소화 좌표 -32000이나 빠진 모니터 위치는 버림)
+function validBounds(b) {
+  if (!b || ![b.x, b.y, b.width, b.height].every(Number.isFinite)) return null;
+  if (b.x < -10000 || b.y < -10000 || b.width < 200 || b.height < 200) return null;
+  const ok = screen.getAllDisplays().some(d => {
+    const wa = d.workArea;
+    const w = Math.min(b.x + b.width, wa.x + wa.width) - Math.max(b.x, wa.x);
+    const h = Math.min(b.y + b.height, wa.y + wa.height) - Math.max(b.y, wa.y);
+    return w >= 200 && h >= 150;
+  });
+  return ok ? b : null;
+}
+function defaultSideBounds() {
+  const wa = screen.getPrimaryDisplay().workArea;
+  const W = Math.min(Math.max(360, settings.sideWidth || 420), 640);
+  return { x: wa.x + wa.width - W, y: wa.y, width: W, height: wa.height };
+}
+// 창이 화면 밖에 있으면 기본 위치(주 모니터 오른쪽)로 되돌림
+function ensureOnScreen() {
+  if (!mainWin || mainWin.isDestroyed() || mainWin.isMinimized()) return;
+  if (!validBounds(mainWin.getBounds())) {
+    const b = MODE === 'external' ? defaultSideBounds() : (() => { const wa = screen.getPrimaryDisplay().workArea; return { x: wa.x + 40, y: wa.y + 30, width: Math.min(1600, wa.width - 80), height: Math.min(960, wa.height - 60) }; })();
+    mainWin.setBounds(b);
+  }
+}
+function resetWindowPosition() {
+  if (!mainWin) return;
+  settings.sideBounds = null; settings.bounds = null; saveSettings();
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.show();
+  mainWin.setBounds(MODE === 'external' ? defaultSideBounds() : (() => { const wa = screen.getPrimaryDisplay().workArea; return { x: wa.x + 40, y: wa.y + 30, width: Math.min(1600, wa.width - 80), height: Math.min(960, wa.height - 60) }; })());
+  mainWin.focus(); retileSoon(300);
+}
 function clickedOnTaskbar() {
   const pt = screen.getCursorScreenPoint();
   const d = screen.getDisplayNearestPoint(pt);
@@ -660,6 +702,7 @@ async function hideAll(hide) {
 function showMain() {
   if (!mainWin) return;
   lastShowMain = Date.now();
+  setTimeout(ensureOnScreen, 50);
   if (mainWin.isMinimized()) mainWin.restore();
   mainWin.show(); mainWin.focus();
 }
@@ -714,6 +757,8 @@ function createTray() {
     tray.setToolTip(APP_NAME);
     const menu = Menu.buildFromTemplate([
       { label: '231 AI 열기', click: showMain },
+      { label: '231 AI 창 위치 초기화', click: resetWindowPosition },
+      { type: 'separator' },
       { label: '바탕화면 친구: 항상 보이기', type: 'radio', checked: settings.buddyMode === 'always', click: () => setBuddyMode('always') },
       { label: '바탕화면 친구: 최소화할 때만', type: 'radio', checked: settings.buddyMode === 'minimized', click: () => setBuddyMode('minimized') },
       { label: '바탕화면 친구: 끄기', type: 'radio', checked: settings.buddyMode === 'off', click: () => setBuddyMode('off') },
@@ -862,6 +907,9 @@ app.whenReady().then(() => {
   setupIpc();
   createMain();
   createTray();
+  // 모니터를 빼거나 배치가 바뀌면 창을 화면 안으로
+  screen.on('display-removed', () => setTimeout(ensureOnScreen, 500));
+  screen.on('display-metrics-changed', () => setTimeout(ensureOnScreen, 500));
   updateBuddy();
   if (TEST) require('./selftest')({ mainWin: () => mainWin, broadcast, state, settings, createBuddy, say, drvOf, ext: () => ext });
 });
