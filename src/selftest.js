@@ -10,6 +10,14 @@ module.exports = async function selftest(ctx) {
   win.show();
   const shot = async (name, w = win) => { await sleep(400); const img = await w.webContents.capturePage(); fs.writeFileSync(path.join(out, name + '.png'), img.toPNG()); console.log('shot', name); };
   const until = async (fn, t) => { const e = Date.now() + t; while (Date.now() < e) { if (fn()) return true; await sleep(300); } return false; };
+  if (process.env.AI231_POSTEST) {
+    const w = ctx.mainWin();
+    await sleep(3000);
+    console.log('START', JSON.stringify(w.getBounds()), 'visible', w.isVisible(), 'minimized', w.isMinimized());
+    w.minimize(); await sleep(800); w.restore(); await sleep(800);
+    console.log('AFTER', JSON.stringify(w.getBounds()), 'saved', JSON.stringify(ctx.settings.sideBounds));
+    app.exit(0); return;
+  }
   if (process.env.AI231_REOPENTEST) {
     await until(() => ['claude', 'chatgpt', 'gemini'].every(id => ctx.state[id].status === 'ready'), 30000);
     console.log('BEFORE', JSON.stringify(Object.fromEntries(Object.entries(ctx.state).map(([k, v]) => [k, v.status]))));
